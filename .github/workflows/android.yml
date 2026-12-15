@@ -1,0 +1,42 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'icons/**', 'app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Capacitor
+        run: npm install
+      - name: Copy the website into the app
+        run: npm run copy-web
+      - name: Create the Android project
+        run: npx cap add android
+      - name: Make the app icons and splash screen
+        run: npx capacitor-assets generate --android
+      - name: Sync
+        run: npx cap sync android
+      - name: Build the test APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Rename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ../pot-and-purse-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pot-and-purse-android-test
+          path: pot-and-purse-test.apk
