@@ -6,6 +6,9 @@ on:
     paths: ['index.html', 'sw.js', 'manifest.webmanifest', 'icons/**', 'app/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,3 +43,11 @@ jobs:
         with:
           name: pot-and-purse-android-test
           path: pot-and-purse-test.apk
+      - name: Publish the test APK for download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-test
+          name: Pot & Purse Android test app
+          body: Test version of the Pot & Purse Android app. Download pot-and-purse-test.apk on an Android phone and tap it to install.
+          prerelease: true
+          files: pot-and-purse-test.apk
