@@ -139,6 +139,7 @@ nav button[aria-current=page] svg{stroke-width:2.6}
 .have .chip{background:var(--bg)}
 .have .chip[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
 .have-add{display:flex;gap:8px}.dcard.picks{display:grid;grid-template-columns:1fr 1fr;gap:14px;cursor:default}.pick-c{display:flex;flex-direction:column;gap:6px}.pick-name{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.pick-name b{display:block;font-size:16px}.pick-name small{opacity:.75}.pick-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}@media(max-width:520px){.dcard.picks{grid-template-columns:1fr}}.tagline{margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green)}
+.loc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 4px}.loc-row .loc-tag{margin:0}select.loc-tag{appearance:auto;min-height:0;width:auto;padding:3px 8px;border-radius:999px;background:var(--bg)}
 .loc-tag{display:inline-block;margin:-6px 0 4px;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:none;color:inherit;font:inherit;font-size:12.5px;opacity:.8;cursor:pointer}.btn.small{padding:6px 12px;font-size:13px}.btn.danger{color:#b3261e}.btn.danger.armed{background:#b3261e;color:#fff}.sup-prices{margin-top:18px}.sup-prices h3{margin:0 0 4px}.own-tool{display:inline-flex;gap:2px}.chip.x{padding-inline:8px}
 .have-head{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .have-head h3{font-size:17px}
@@ -280,7 +281,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     <p class="tagline" data-t="tagline">Run your house together</p>
     <h2 id="dash-hello">Hello</h2>
     <p class="muted" id="dash-date"></p>
-    <button class="loc-tag" id="dash-country" type="button"></button>
+    <div class="loc-row"><button class="loc-tag" id="dash-country" type="button"></button><select class="loc-tag" id="dash-lang" aria-label="Language"></select></div>
     <div class="big-go">
       <button class="go-tile" data-go2="meals"><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 01-16 0zM12 3v4M8 5v2M16 5v2"/></svg><span><b data-t="segMeals">Meals</b><small data-t="goMealsSub">Plan the week, recipes, kitchen</small></span></button>
       <button class="go-tile" data-go2="supplies"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7V5a3 3 0 016 0v2"/></svg><span><b data-t="segSupplies">Household supplies</b><small data-t="goSupSub">Laundry, cleaning, bathroom and more</small></span></button>
@@ -2203,8 +2204,9 @@ $('currency').addEventListener('change', () => { state.curOver = state.curOver |
 $('detect').addEventListener('click', () => { state.country = guessCountry(); fillCountry(); save(); renderPrices(); });
 $('pr-search').addEventListener('input', () => { prShow = 24; renderPrices(); });
 $('pr-more').addEventListener('click', () => { prShow += 48; renderPrices(); });
-$('lang').innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
-$('lang').addEventListener('change', () => { lang = state.lang = $('lang').value; save(); applyLang(); render(); });
+$('lang').innerHTML = $('dash-lang').innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+$('dash-lang').addEventListener('change', () => { lang = state.lang = $('lang').value = $('dash-lang').value; save(); applyLang(); render(); });
+$('lang').addEventListener('change', () => { lang = state.lang = $('dash-lang').value = $('lang').value; save(); applyLang(); render(); });
 $('share-data-row').hidden = !server;
 $('share-data').checked = state.share;
 $('share-data').addEventListener('change', () => { state.share = $('share-data').checked; save(); });
@@ -2909,7 +2911,7 @@ function render() {
 }
 const bl = (navigator.language || 'en').slice(0, 2);
 lang = state.lang || (I18N[bl] ? bl : 'en');
-$('lang').value = lang;
+$('lang').value = $('dash-lang').value = lang;
 applyLang();
 render();
 save();
