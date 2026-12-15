@@ -1,5 +1,5 @@
 // Lets the app open without internet. Change VERSION when the app changes.
-const VERSION = 'v15';
+const VERSION = 'v16';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
