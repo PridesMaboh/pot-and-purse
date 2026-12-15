@@ -2589,7 +2589,7 @@ function renderCal() {
 // =====================================================
 // ACCOUNT: name, phone number and PIN. Your data is saved to your account and follows you to other phones.
 // =====================================================
-const SYNC_KEYS = ['device','myName','favs','weeks','plan','bought','qty','curWeek','saved','people','prices','curOver','country','diet','avoid','avoidMine','kitchen','look','have','haveOpen','supplies','hh','kcalGoal','burned','family','share','seen'];
+const SYNC_KEYS = ['device','myName','favs','weeks','plan','bought','qty','curWeek','saved','prices','curOver','country','diet','avoid','avoidMine','kitchen','look','have','haveOpen','supplies','hh','kcalGoal','burned','family','share','seen'];
 function userData() {
   const d = {};
   SYNC_KEYS.forEach(k => { if (state[k] !== undefined) d[k] = state[k]; });
