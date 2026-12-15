@@ -1,4 +1,4 @@
-# Meal prep planner
+# Pot & Purse
 
 Plan a week of meals, with over 100 recipes (including Cameroonian and other African dishes) and drinks, diets, foods to avoid, a "what do you have?" helper, a week score, prices by country and a shopping list. Works in 10 languages, can be installed as an app, and works offline.
 
