@@ -637,7 +637,7 @@ h1 .logo{width:1.35em;height:1.35em;border-radius:22%;vertical-align:-.3em;margi
 // 1. SETTINGS YOU CAN CHANGE
 // =====================================================
 // The public address people use to open the app (used by Share).
-const APP_URL = 'https://pridesmaboh.github.io/pot-and-purse/';
+const APP_URL = 'https://potandpurse.com/';
 
 // =====================================================
 // 2. TEXT IN EVERY LANGUAGE
@@ -3032,7 +3032,7 @@ function comFormHtml(parent) {
 }
 function renderCommunity() {
   $('com-topics').innerHTML = ['', ...COM_TOPICS].map(x => `<button class="chip" data-ctopic="${x}" aria-pressed="${comTopic === x}">${x ? t('ct_' + x) : t('comAll')}</button>`).join('');
-  if (!server) { $('com-box').innerHTML = `<p class="muted">${t('comOffline')}</p><p style="overflow-wrap:anywhere"><a href="https://pridesmaboh.github.io/pot-and-purse/" target="_blank" rel="noopener">pridesmaboh.github.io/pot-and-purse</a></p>`; $('com-list').innerHTML = ''; return; }
+  if (!server) { $('com-box').innerHTML = `<p class="muted">${t('comOffline')}</p><p style="overflow-wrap:anywhere"><a href="https://potandpurse.com/" target="_blank" rel="noopener">potandpurse.com</a></p>`; $('com-list').innerHTML = ''; return; }
   $('com-box').innerHTML = comReplyTo ? '' : comFormHtml('');
   if (!comData) { $('com-list').innerHTML = `<p class="muted">${t('comLoading')}</p>`; return; }
   if (comData === 'soon') { $('com-box').innerHTML = ''; $('com-list').innerHTML = `<p class="muted">${t('comSoon')}</p>`; return; }
