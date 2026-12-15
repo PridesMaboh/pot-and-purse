@@ -70,7 +70,7 @@ h2{font-size:28px;font-weight:800;margin-bottom:14px}
 .seg button{flex:1;border:0;background:none;padding:10px 8px;border-radius:10px;font-weight:800;font-size:15px;color:var(--soft);cursor:pointer}
 .seg button[aria-selected=true]{background:var(--panel);color:var(--green,#1f5a40);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg-n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--green,#1f5a40);color:#fff;font-size:12px}.seg-n:empty{display:none}
-.sup-add{display:flex;gap:8px;margin:10px 0 16px}.sup-add input{flex:1;min-width:0}
+.sup-add{display:flex;gap:8px;margin:10px 0 16px;flex-wrap:wrap}.sup-add input{flex:1 1 160px;min-width:0}.sup-add select{flex:1 1 120px;min-width:0;max-width:200px}
 .sup-cat{margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .sup-cat>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;display:flex;align-items:center;gap:8px}
 .sup-cat>summary::-webkit-details-marker{display:none}
@@ -438,6 +438,7 @@ h1 .logo{width:1.35em;height:1.35em;border-radius:22%;vertical-align:-.3em;margi
       <h2 data-t="supTitle">Household supplies</h2>
       <p class="muted" id="sup-status"></p>
       <div class="sup-add"><input id="sup-input" data-tp="supPh" placeholder="Add anything, e.g. bin bags" maxlength="60" list="sup-dl"><datalist id="sup-dl"></datalist>
+        <select id="sup-catsel" aria-label="Category"></select>
         <button class="btn" id="sup-add-btn" data-t="addBtn">Add</button></div>
       <div id="sup-cats"></div>
       <div class="sup-prices">
@@ -2826,8 +2827,14 @@ function renderSupplies() {
   const list = supItems(), on = n => list.some(x => x.name.toLowerCase() === n.toLowerCase());
   $('sup-n').textContent = list.filter(x => !x.done).length || '';
   $('sup-status').textContent = inHouse() ? t('supShared', { h: hh.name, n: hh.members.length }) : (server ? t('supLocal') : t('supLocalOff'));
+  if (!state.supCat) state.supCat = {};
   const own = list.filter(x => !Object.values(SUPPLIES).flat().some(n => n.toLowerCase() === x.name.toLowerCase())).map(x => x.name);
-  const cats = Object.entries(SUPPLIES).concat(own.length ? [['supMine', own]] : []);
+  const catOf = n => SUPPLIES[state.supCat[n.toLowerCase()]] ? state.supCat[n.toLowerCase()] : 'supMine';
+  const cats = Object.entries(SUPPLIES).map(([c, items]) => [c, items.concat(own.filter(n => catOf(n) === c))])
+    .concat(own.some(n => catOf(n) === 'supMine') ? [['supMine', own.filter(n => catOf(n) === 'supMine')]] : []);
+  const cs = $('sup-catsel'), keep = cs.value || 'supMine';
+  cs.innerHTML = ['supMine'].concat(Object.keys(SUPPLIES)).map(c => `<option value="${c}">${esc(t(c))}</option>`).join('');
+  cs.value = keep;
   $('sup-cats').innerHTML = cats.map(([c, items]) => { const k = items.filter(on).length; return `<details class="sup-cat" data-cat="${c}"${supOpen.has(c) ? ' open' : ''}><summary>${t(c)}${k ? ` <span class="sup-cnt">${k}</span>` : ''}</summary><div class="sup-chips">${items.map(n =>
     `<button data-sup="${esc(n)}" class="${on(n) ? 'on' : ''}" aria-pressed="${on(n)}">${on(n) ? '✓ ' : '+ '}${esc(tx(n))}</button>`).join('')}</div></details>`; }).join('');
   $('sup-cats').querySelectorAll('details.sup-cat').forEach(d => d.addEventListener('toggle', () => { d.open ? supOpen.add(d.dataset.cat) : supOpen.delete(d.dataset.cat); }));
@@ -2860,7 +2867,11 @@ function renderSupList() {
   $('sup-shop').querySelectorAll('[data-sr]').forEach(b => b.addEventListener('click', () => supOp('remove', { id: b.dataset.sr })));
 }
 $('sup-clear').addEventListener('click', () => supOp('clearDone', {}));
-$('sup-add-btn').addEventListener('click', () => { supAdd($('sup-input').value); $('sup-input').value = ''; });
+$('sup-add-btn').addEventListener('click', () => {
+  const n = $('sup-input').value.trim(), c = $('sup-catsel').value;
+  if (n) { if (!state.supCat) state.supCat = {}; state.supCat[n.toLowerCase()] = c; supOpen.add(c); save(); }
+  supAdd(n); $('sup-input').value = '';
+});
 $('sup-input').addEventListener('keydown', e => { if (e.key === 'Enter') { supAdd($('sup-input').value); $('sup-input').value = ''; } });
 $('sup-to-list').addEventListener('click', () => document.querySelector('nav [data-view=list]').click());
 document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => {
@@ -2935,7 +2946,7 @@ function renderCal() {
 // =====================================================
 // ACCOUNT: name, phone number and PIN. Your data is saved to your account and follows you to other phones.
 // =====================================================
-const SYNC_KEYS = ['kcalOn','goalOn','device','myName','favs','weeks','plan','bought','qty','curWeek','saved','prices','curOver','country','region','diet','avoid','avoidMine','kitchen','look','have','haveOpen','supplies','hh','kcalGoal','burned','family','share','seen'];
+const SYNC_KEYS = ['supCat','kcalOn','goalOn','device','myName','favs','weeks','plan','bought','qty','curWeek','saved','prices','curOver','country','region','diet','avoid','avoidMine','kitchen','look','have','haveOpen','supplies','hh','kcalGoal','burned','family','share','seen'];
 function userData() {
   const d = {};
   SYNC_KEYS.forEach(k => { if (state[k] !== undefined) d[k] = state[k]; });
