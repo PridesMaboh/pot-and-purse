@@ -1659,7 +1659,7 @@ function apiShim() {
     vote: (...a) => call('vote', a, cb),
     getVotes: (...a) => call('getVotes', a, cb),
     hhCreate: (...a) => call('hhCreate', a, cb), hhJoin: (...a) => call('hhJoin', a, cb), hhGet: (...a) => call('hhGet', a, cb),
-    hhMember: (...a) => call('hhMember', a, cb), hhLeave: (...a) => call('hhLeave', a, cb), hhItem: (...a) => call('hhItem', a, cb),
+    hhMember: (...a) => call('hhMember', a, cb), hhLeave: (...a) => call('hhLeave', a, cb), hhItem: (...a) => call('hhItem', a, cb), hhWeek: (...a) => call('hhWeek', a, cb),
     accRegister: (...a) => call('accRegister', a, cb), accLogin: (...a) => call('accLogin', a, cb), accSave: (...a) => call('accSave', a, cb),
     accLoad: (...a) => call('accLoad', a, cb), accLogout: (...a) => call('accLogout', a, cb), accChangePin: (...a) => call('accChangePin', a, cb),
   });
@@ -1673,6 +1673,7 @@ const byId = id => state.recipes.find(r => r.id === id);
 var syncTimer;
 function save() {
   state.weeks[state.curWeek] = { plan: state.plan, bought: state.bought, qty: state.qty };
+  try { hhSyncWeek(); } catch (e) {}
   const cut = keyOf(new Date(Date.now() - 365 * 864e5));
   for (const k in state.weeks) if (k < cut) delete state.weeks[k];
   try { localStorage.setItem('mealprep', JSON.stringify(state)); } catch (e) {}
@@ -2516,12 +2517,45 @@ renderPeople();
 // =====================================================
 // HOUSEHOLD SUPPLIES and the shared household
 // =====================================================
+// Shared week plan and food list: everyone in the household sees and edits the same week.
+let hhWeekTimer = null;
+const isBuiltIn = id => SAMPLE.some(x => x.id === id);
+function hhPull() {
+  if (!inHouse() || state.family || hhWeekTimer) return;
+  Object.entries(hh.recipes || {}).forEach(([id, r]) => { if (!byId(id) && r && r.name) state.recipes.push({ id, name: r.name, group: r.group || 'My recipes', ingredients: r.ingredients || [], shared: true }); });
+  const w = (hh.weeks || {})[state.curWeek];
+  if (!w) { if (Object.values(state.plan).some(Boolean)) hhSyncWeek(); return; }
+  state.plan = Object.assign({}, w.plan); state.bought = Object.assign({}, w.bought); state.qty = Object.assign({}, w.qty);
+}
+function hhSyncWeek() {
+  if (!inHouse() || state.family) return;
+  hh.weeks = hh.weeks || {};
+  const w = hh.weeks[state.curWeek] = hh.weeks[state.curWeek] || { plan: {}, bought: {}, qty: {} };
+  const patch = { plan: {}, bought: {}, qty: {}, recipes: {} }; let n = 0;
+  const diff = (now, old, key, empty) => {
+    for (const k in now) if (now[k] !== old[k] && !(now[k] === empty || now[k] == null) ) { patch[key][k] = now[k]; n++; }
+    for (const k in old) if (now[k] == null || now[k] === empty) { if (old[k] != null && old[k] !== empty) { patch[key][k] = key === 'qty' ? null : empty; n++; } }
+  };
+  diff(state.plan, w.plan, 'plan', ''); diff(state.bought, w.bought, 'bought', false); diff(state.qty, w.qty, 'qty', '');
+  if (!n) return;
+  for (const s in patch.plan) { const id = patch.plan[s], r = id && byId(id); if (r && !isBuiltIn(id)) patch.recipes[id] = { name: r.name, group: r.group, ingredients: r.ingredients }; }
+  // Update our copy straight away, then send after a short pause so quick taps go together.
+  w.plan = Object.assign({}, state.plan); w.bought = Object.assign({}, state.bought); w.qty = Object.assign({}, state.qty);
+  hhWeekTimer = hhWeekTimer || { patch: { plan: {}, bought: {}, qty: {}, recipes: {} }, week: state.curWeek, t: 0 };
+  if (hhWeekTimer.week !== state.curWeek) { flushWeek(); hhWeekTimer = { patch: { plan: {}, bought: {}, qty: {}, recipes: {} }, week: state.curWeek, t: 0 }; }
+  for (const k in patch) Object.assign(hhWeekTimer.patch[k], patch[k]);
+  clearTimeout(hhWeekTimer.t); hhWeekTimer.t = setTimeout(flushWeek, 700);
+}
+function flushWeek() {
+  const p = hhWeekTimer; hhWeekTimer = null;
+  if (p && inHouse()) { clearTimeout(p.t); hhCall('hhWeek', [state.hh.code, state.device, p.week, p.patch]); }
+}
 function hhCall(fn, args, after) {
   if (!server || !server.withSuccessHandler) return;
   server.withSuccessHandler(res => {
     if (!res || res === 'bad') return;
     if (res.gone) { if (state.hh && !res.notFound) toast(t('hhRemoved')); if (res.notFound) toast(t('hhNotFound')); state.hh = null; hh = null; }
-    else { hh = res; state.hh = { code: res.code, name: res.name }; }
+    else { hh = res; state.hh = { code: res.code, name: res.name }; hhPull(); }
     save(); renderSupplies(); if (view === 'list') renderList(); if (view === 'settings') renderHousehold();
     if (after) after(res);
   })[fn](...args);
@@ -2640,7 +2674,7 @@ function renderHousehold() {
 }
 renderSupplies();
 if (state.hh) hhCall('hhGet', [state.hh.code, state.device]);
-setInterval(() => { if (state.hh && !document.hidden && (view === 'list' || view === 'settings' || homeTab === 'supplies')) hhCall('hhGet', [state.hh.code, state.device]); }, 15000);
+setInterval(() => { if (state.hh && !document.hidden && (view === 'list' || view === 'settings' || view === 'week' || view === 'home' || homeTab === 'supplies')) hhCall('hhGet', [state.hh.code, state.device]); }, 15000);
 
 function renderCal() {
   if (!$('cal')) return;
@@ -2860,6 +2894,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 }));
 
 function render() {
+  try { hhPull(); } catch (e) {}
   if (view === 'home') renderHome();
   renderDiet();
   if (view === 'week') { renderWeek(); renderHave(); renderScore(); }
