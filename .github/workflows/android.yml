@@ -34,15 +34,24 @@ jobs:
         run: npx capacitor-assets generate --android
       - name: Sync
         run: npx cap sync android
-      - name: Build the test APK
+      - name: Set the version number
         working-directory: app/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+      - name: Build the test APK and the Play Store bundle
+        working-directory: app/android
+        run: ./gradlew assembleDebug bundleRelease --no-daemon
       - name: Rename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk ../pot-and-purse-test.apk
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../pot-and-purse-test.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab ../pot-and-purse-unsigned.aab
       - uses: actions/upload-artifact@v4
         with:
           name: pot-and-purse-android-test
-          path: pot-and-purse-test.apk
+          path: |
+            pot-and-purse-test.apk
+            pot-and-purse-unsigned.aab
       - name: Publish the test APK for download
         uses: softprops/action-gh-release@v2
         with:
@@ -50,4 +59,6 @@ jobs:
           name: Pot & Purse Android test app
           body: Test version of the Pot & Purse Android app. Download pot-and-purse-test.apk on an Android phone and tap it to install.
           prerelease: true
-          files: pot-and-purse-test.apk
+          files: |
+            pot-and-purse-test.apk
+            pot-and-purse-unsigned.aab
