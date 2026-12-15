@@ -1,7 +1,7 @@
 {
   "name": "Pot & Purse",
   "short_name": "Pot & Purse",
-  "description": "Your home, all in one place: plan meals with African and Cameroonian recipes, shopping, household supplies and your family list.",
+  "description": "Run your house together: plan meals with African and Cameroonian recipes, shopping, household supplies and your family list.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
