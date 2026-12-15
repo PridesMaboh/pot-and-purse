@@ -2916,7 +2916,7 @@ $('au-go').addEventListener('click', () => {
   if (authMode === 'up') call.accRegister(phone, name, pin, state.device); else call.accLogin(phone, pin, state.device);
 });
 $('au-skip').addEventListener('click', () => { state.authSeen = true; save(); $('auth-dlg').close(); });
-const PHONE_CHANGE = false; // switched on once the owner decides
+const PHONE_CHANGE = true;
 function renderAccount() {
   const box = $('acct-box'); if (!box) return;
   if (!server) { box.innerHTML = `<p class="muted">${t('auOnline')}</p>`; return; }
