@@ -41,6 +41,11 @@ select,input,textarea{width:100%;min-height:44px;padding:0 12px;border-radius:12
 textarea{padding:10px 12px;min-height:120px}
 .btn{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:800}
 .btn.light{background:var(--panel);color:var(--ink)}
+body.busy::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%;background:var(--green);z-index:9999;animation:busybar 1.1s ease-in-out infinite}
+@keyframes busybar{0%{left:-40%}100%{left:100%}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.is-busy{pointer-events:none;opacity:.8}
+.is-busy::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;flex:none}
 #bell-btn{position:relative}.bell-n{position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d9472b;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-sizing:border-box}
 .notes{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto}.notes li{padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px}
 .notes li.new{font-weight:600}.notes li small{display:block;font-weight:400;opacity:.6;margin-top:2px}.notes li.empty{cursor:default;opacity:.7}
@@ -1799,7 +1804,30 @@ function apiShim() {
   });
   return Object.assign(make(null), { withSuccessHandler: cb => make(cb) });
 }
-const server = (window.google && google.script) ? google.script.run : (/^https:/.test(API_URL) ? apiShim() : null);
+const rawServer = (window.google && google.script) ? google.script.run : (/^https:/.test(API_URL) ? apiShim() : null);
+// Loading signs: when a tap starts a server call, that button shows a spinner and a bar runs along the top
+// until the answer comes back. Background refreshes stay silent.
+let lastTap = { el: null, at: 0 }, busyN = 0;
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, .btn, a'); lastTap = { el: b, at: Date.now() }; }, true);
+function busyStart() {
+  const tap = Date.now() - lastTap.at < 800 ? lastTap.el : null;
+  if (!tap) return null;
+  busyN++; document.body.classList.add('busy');
+  if (tap.tagName === 'BUTTON' || tap.classList.contains('btn')) { tap.classList.add('is-busy'); tap.setAttribute('aria-busy', 'true'); }
+  let done = false;
+  const end = () => { if (done) return; done = true; busyN = Math.max(0, busyN - 1); if (!busyN) document.body.classList.remove('busy'); tap.classList.remove('is-busy'); tap.removeAttribute('aria-busy'); };
+  setTimeout(end, 25000);
+  return end;
+}
+function serverCalls(cb, fail) {
+  return new Proxy({}, { get: (_, fn) => fn === 'withFailureHandler' ? f => serverCalls(cb, f) : (...args) => {
+    const end = busyStart();
+    let run = rawServer.withSuccessHandler(r => { if (end) end(); if (cb) cb(r); });
+    if (run.withFailureHandler) run = run.withFailureHandler(e => { if (end) end(); if (fail) fail(e); });
+    return run[fn](...args);
+  } });
+}
+const server = rawServer ? new Proxy({}, { get: (_, p) => p === 'withSuccessHandler' ? cb => serverCalls(cb) : serverCalls(null)[p] }) : null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byId = id => state.recipes.find(r => r.id === id);
@@ -3104,8 +3132,8 @@ $('au-go').addEventListener('click', () => {
     if (state.hh) hhCall('hhGet', [state.hh.code, state.device]);
   };
   const fail = () => done(null);
-  const call = server.withSuccessHandler(done);
-  if (call.withFailureHandler) call.withFailureHandler(fail);
+  let call = server.withSuccessHandler(done);
+  if (call.withFailureHandler) call = call.withFailureHandler(fail);
   if (authMode === 'up') call.accRegister(phone, name, pin, state.device, $('au-code').value.trim()); else call.accLogin(phone, pin, state.device);
 });
 $('au-skip').addEventListener('click', () => { state.authSeen = true; save(); $('auth-dlg').close(); });
