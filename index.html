@@ -3164,7 +3164,7 @@ function renderAccount() {
     <div class="opts" style="margin-top:10px"><button class="btn light" id="ac-out">${t('auOut')}</button></div>`;
   $('ac-out').addEventListener('click', () => {
     server.accLogout(state.acct.phone, state.acct.token);
-    state.acct = null; save(); renderAccount(); toast(t('auBye'));
+    state.acct = null; state.myName = ''; save(); renderAccount(); toast(t('auBye'));
   });
   $('ac-rename').addEventListener('click', () => {
     const n = $('ac-name').value.replace(/\s+/g, ' ').trim();
@@ -3246,7 +3246,7 @@ function renderPicks() {
 function renderHome() {
   renderPicks();
   const h = new Date().getHours();
-  $('dash-hello').textContent = t(h < 12 ? 'dMorning' : h < 18 ? 'dAfternoon' : 'dEvening') + (state.myName || (state.people[0] && state.people[0].name) ? ', ' + (state.myName || state.people[0].name) : '');
+  $('dash-hello').textContent = t(h < 12 ? 'dMorning' : h < 18 ? 'dAfternoon' : 'dEvening') + (state.acct && state.acct.name ? ', ' + firstName(state.acct.name) : '');
   { const c = state.country || ''; let flag = ''; try { flag = /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : ''; } catch (e) {}
     $('dash-country').textContent = (flag ? flag + ' ' : '📍 ') + regionName(c) + (regionOf() ? ' · ' + regionOf() : '') + ' · ' + currency(); }
   $('dash-date').textContent = new Date().toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + t('wkN', { n: weekNo(new Date()) });
