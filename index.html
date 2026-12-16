@@ -3278,6 +3278,7 @@ $('au-go').addEventListener('click', () => {
     if (r.error) return authErr(r.error, { m: r.minutes || 15, n: r.left || 0 });
     state.acct = { phone: r.phone, name: r.name, token: r.token };
     state.myName = r.name;
+    state.avatar = ''; // the picture belongs to the account, never carried over from another one
     if (r.data) applyUserData(r.data);
     state.acct = { phone: r.phone, name: r.name, token: r.token };
     state.authSeen = true;
@@ -3599,7 +3600,7 @@ function openSet(id) {
 function signOut() {
   if (!state.acct) return;
   try { server.accLogout(state.acct.phone, state.acct.token); } catch (e) {}
-  state.acct = null; state.myName = ''; save(); renderAccount(); toast(t('auBye'));
+  state.acct = null; state.myName = ''; state.avatar = ''; save(); renderAccount(); toast(t('auBye'));
   if (view === 'home') render();
 }
 const meMenu = document.createElement('div');
