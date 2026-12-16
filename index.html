@@ -3213,10 +3213,15 @@ function setAuthMode(m) {
   $('au-code-row').hidden = true; $('au-code').value = '';
 }
 document.querySelectorAll('[data-auth]').forEach(b => b.addEventListener('click', () => setAuthMode(b.dataset.auth)));
+const DIAL = Object.fromEntries('AF93 AL355 DZ213 AD376 AO244 AG1 AR54 AM374 AU61 AT43 AZ994 BS1 BH973 BD880 BB1 BY375 BE32 BZ501 BJ229 BT975 BO591 BA387 BW267 BR55 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 CF236 TD235 CL56 CN86 CO57 KM269 CG242 CD243 CR506 CI225 HR385 CU53 CY357 CZ420 DK45 DJ253 DM1 DO1 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FJ679 FI358 FR33 GA241 GM220 GE995 DE49 GH233 GR30 GD1 GT502 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IL972 IT39 JM1 JP81 JO962 KZ7 KE254 KI686 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MG261 MW265 MY60 MV960 ML223 MT356 MR222 MU230 MX52 MD373 MC377 MN976 ME382 MA212 MZ258 MM95 NA264 NP977 NL31 NZ64 NI505 NE227 NG234 MK389 NO47 OM968 PK92 PA507 PG675 PY595 PE51 PH63 PL48 PT351 QA974 RO40 RU7 RW250 KN1 LC1 VC1 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TO676 TT1 TN216 TR90 TM993 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VE58 VN84 YE967 ZM260 ZW263 PS970 XK383 RE262 YT262'.split(' ').map(x => [x.slice(0, 2), x.slice(2)]));
+const PHONE_EG = { CM: '6XX XX XX XX', GB: '7XXX XXXXXX', NG: '80X XXX XXXX', FR: '6 XX XX XX XX', US: '201 555 0123', GH: '24X XXX XXXX', KE: '7XX XXX XXX' };
+function dialCode() { return '+' + (DIAL[state.country] || '237'); }
+function phonePh() { return dialCode() + ' ' + (PHONE_EG[state.country] || 'XXX XXX XXX'); }
 function openAuth(m) {
   if (!server) return;
   $('auth-title').textContent = t('title');
   $('au-name').value = state.myName || '';
+  $('au-phone').placeholder = phonePh() + ' / name@gmail.com';
   $('auth-help').textContent = t('auHelp');
   setAuthMode(m || 'in');
   $('auth-dlg').showModal();
@@ -3225,6 +3230,9 @@ function authErr(code, extra) {
   const k = { code: 'auErrCode', email: 'auErrEmail', slow: 'auErrSlow', busy: 'auErrBusy', phone: 'auErrPhone', name: 'auErrName', pin: 'auErrPin', exists: 'auErrExists', nouser: 'auErrNoUser', wrong: 'auErrWrong', locked: 'auErrLocked', match: 'auErrMatch', net: 'auErrNet' }[code] || 'auErrNet';
   $('au-err').textContent = t(k, extra || {}); $('au-err').hidden = false;
 }
+$('au-phone').addEventListener('focus', e => { if (!e.target.value) { e.target.value = dialCode() + ' '; } });
+$('au-phone').addEventListener('input', e => { const p = dialCode() + ' ', v = e.target.value; if (v.startsWith(p) && /[a-z@]/i.test(v.slice(p.length))) e.target.value = v.slice(p.length); });
+$('au-phone').addEventListener('blur', e => { if (e.target.value.trim() === dialCode()) e.target.value = ''; });
 $('au-go').addEventListener('click', () => {
   const phone = $('au-phone').value.trim(), pin = $('au-pin').value.trim(), name = $('au-name').value.trim();
   if (!/^[0-9]{4,6}$/.test(pin)) return authErr('pin');
@@ -3282,7 +3290,7 @@ function renderAccount() {
       <input id="ac-name" maxlength="40" value="${esc(state.acct.name)}" aria-label="${esc(t('auChangeName'))}">
       <button class="btn light" id="ac-rename">${t('auSaveName')}</button></div></details>
     <details id="ac-phone-box"${PHONE_CHANGE ? '' : ' hidden'}><summary>${t('auChangePhone')}</summary><div class="hh-form">
-      <input id="ac-phone" type="tel" inputmode="tel" maxlength="20" placeholder="+237 6XX XX XX XX" aria-label="${esc(t('auChangePhone'))}">
+      <input id="ac-phone" type="tel" inputmode="tel" maxlength="20" placeholder="${esc(phonePh())}" aria-label="${esc(t('auChangePhone'))}">
       <input id="ac-phone-pin" type="password" inputmode="numeric" maxlength="6" placeholder="${esc(t('auPinConfirm'))}">
       <button class="btn light" id="ac-phone-go">${t('auSavePhone')}</button></div></details>
     <details><summary>${t('auChangePin')}</summary><div class="hh-form">
